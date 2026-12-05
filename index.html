@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Учёт покупок и продаж</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --border:#2a2f3a;
+  --text:#e6e9ef; --muted:#8b93a7;
+  --green:#38d17a; --red:#ff5f5f; --accent:#4f8cff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:14px;overscroll-behavior-y:contain;
+}
+body{padding:0 0 150px}
+header{padding:14px 16px 6px}
+h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}
+.toolbar{display:flex;gap:8px;padding:4px 12px 10px;flex-wrap:wrap}
+.btn{
+  background:var(--panel2);color:var(--text);border:1px solid var(--border);
+  padding:9px 14px;border-radius:10px;font-size:13px;font-weight:500;
+  cursor:pointer;font-family:inherit;transition:transform .1s, background .15s;
+}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.table-wrap{
+  margin:0 8px;border:1px solid var(--border);border-radius:12px;
+  background:var(--panel);overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+table{border-collapse:collapse;width:100%;min-width:700px;table-layout:fixed}
+th{
+  background:var(--panel2);font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);font-weight:600;padding:9px 8px;text-align:left;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:5px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+.hide-special .col-special{display:none}
+
+input[type=text],input[type=number],textarea{
+  width:100%;background:transparent;border:1px solid transparent;border-radius:8px;
+  color:var(--text);padding:8px 6px;font-size:14px;font-family:inherit;outline:none;
+  transition:background .15s,border-color .15s;
+}
+input:focus,textarea:focus{background:var(--panel2);border-color:var(--border)}
+input::placeholder,textarea::placeholder{color:#5c6478}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+textarea{resize:vertical;min-height:42px;font-size:13px}
+
+.res{text-align:right;padding-right:10px;font-weight:600;font-size:13px;white-space:nowrap;color:var(--muted)}
+.pos{color:var(--green)!important}
+.neg{color:var(--red)!important}
+
+.strip{display:flex;gap:4px;align-items:center;flex-wrap:wrap;min-height:34px;cursor:pointer}
+.thumb{width:32px;height:32px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block}
+.badge{
+  height:32px;min-width:32px;padding:0 6px;border-radius:8px;background:var(--panel2);
+  border:1px solid var(--border);color:var(--muted);font-size:12px;
+  display:flex;align-items:center;justify-content:center;font-weight:600;
+}
+.btn-add-photo{
+  width:32px;height:32px;flex:0 0 auto;border-radius:8px;border:1px dashed var(--border);
+  background:transparent;color:var(--muted);font-size:17px;line-height:1;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.btn-add-photo:active{background:var(--panel2)}
+
+.del-cell{text-align:center;padding:5px 2px}
+.btn-del{
+  width:28px;height:28px;border-radius:8px;border:1px solid transparent;
+  background:transparent;color:#5c6478;font-size:14px;cursor:pointer;font-family:inherit;
+}
+.btn-del:active{background:var(--panel2);color:var(--red)}
+
+.gallery-row td{padding:0;background:#0b0d11}
+.gallery{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:8px;padding:10px;
+}
+.gallery-item{position:relative}
+.gallery-item img{width:100%;border-radius:10px;display:block;background:#000}
+.del-photo{
+  position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;
+  background:rgba(0,0,0,.65);color:#fff;border:none;font-size:13px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+
+.summary{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:rgba(23,26,33,.96);backdrop-filter:blur(12px);
+  border-top:1px solid var(--border);border-radius:14px 14px 0 0;
+  box-shadow:0 -8px 24px rgba(0,0,0,.35);
+}
+.s-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.s-item .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-item .val{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💰 Учёт покупок и продаж</h1>
+</header>
+
+<div class="toolbar">
+  <button class="btn primary" id="btnAddRow">+ Добавить строку</button>
+  <button class="btn" id="btnSpecial">Особые условия</button>
+</div>
+
+<div class="table-wrap">
+  <table id="table" class="hide-special">
+    <colgroup>
+      <col style="width:24%">
+      <col style="width:14%">
+      <col style="width:14%">
+      <col style="width:14%">
+      <col style="width:16%">
+      <col class="col-special" style="width:18%">
+      <col style="width:40px">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Название</th>
+        <th>Покупка</th>
+        <th>Продажа</th>
+        <th>Итог</th>
+        <th>Фото</th>
+        <th class="col-special">Особые условия</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<div class="summary">
+  <div class="s-item"><span class="lbl">Куплено предметов</span><span class="val" id="sCount">0</span></div>
+  <div class="s-item"><span class="lbl">Сумма покупок</span><span class="val" id="sBuy">0 ₽</span></div>
+  <div class="s-item"><span class="lbl">Сумма продаж</span><span class="val" id="sSell">0 ₽</span></div>
+  <div class="s-item"><span class="lbl">Общий итог</span><span class="val" id="sProfit">0 ₽</span></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= ХРАНИЛИЩЕ (IndexedDB) ================= */
+const DB_NAME = 'purchasesDB', STORE = 'kv', KEY = 'state';
+let dbPromise = null;
+
+function db(){
+  if(!dbPromise){
+    dbPromise = new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = e => {
+        const d = e.target.result;
+        if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+      };
+      r.onsuccess = e => res(e.target.result);
+      r.onerror = e => rej(e.target.error);
+    });
+  }
+  return dbPromise;
+}
+async function loadState(){
+  try{
+    const d = await db();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(STORE, 'readonly');
+      const rq = tx.objectStore(STORE).get(KEY);
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    });
+  }catch(e){ console.warn('load error', e); return null; }
+}
+async function saveState(){
+  try{
+    const d = await db();
+    await new Promise((res, rej) => {
+      const tx = d.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(JSON.parse(JSON.stringify(state)), KEY);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }catch(e){ console.warn('save error', e); }
+}
+let saveTimer = null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 400);
+}
+
+/* ================= СОСТОЯНИЕ ================= */
+const state = { rows: [], showSpecial: false, nextId: 1 };
+
+function newRow(){
+  return { id: state.nextId++, name: '', buy: '', sell: '',
+           photos: [], special: '', expanded: false };
+}
+
+/* ================= УТИЛИТЫ ================= */
+function num(v){
+  if(v === '' || v === null || v === undefined) return 0;
+  const n = parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
+  return isFinite(n) ? n : 0;
+}
+function money(n){
+  return n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
+}
+
+/* Сжатие фото, чтобы не забивать память */
+function fileToDataURL(file, maxSide = 1000, quality = 0.72){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try{
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', quality));
+      }catch(err){ reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img error')); };
+    img.src = url;
+  });
+}
+
+/* ================= DOM ================= */
+const tbody = document.getElementById('tbody');
+const tableEl = document.getElementById('table');
+const btnSpecial = document.getElementById('btnSpecial');
+
+/* ================= РЕНДЕР ================= */
+function render(){
+  tableEl.classList.toggle('hide-special', !state.showSpecial);
+  btnSpecial.classList.toggle('active', state.showSpecial);
+
+  tbody.innerHTML = '';
+  state.rows.forEach(row => {
+    tbody.appendChild(renderRow(row));
+    if(row.expanded && row.photos.length) tbody.appendChild(renderGallery(row));
+  });
+  updateSummary();
+}
+
+function renderRow(row){
+  const tr = document.createElement('tr');
+  tr.dataset.id = row.id;
+
+  /* --- 1. Название --- */
+  const tdName = document.createElement('td');
+  const inName = document.createElement('input');
+  inName.type = 'text';
+  inName.placeholder = 'Название';
+  inName.value = row.name;
+  inName.addEventListener('input', () => {
+    row.name = inName.value;
+    updateSummary();
+    scheduleSave();
+  });
+  tdName.appendChild(inName);
+  tr.appendChild(tdName);
+
+  /* --- 2. Цена покупки --- */
+  const tdBuf = document.createElement('td');
+  const inBuy = document.createElement('input');
+  inBuy.type = 'number';
+  inBuy.inputMode = 'decimal';
+  inBuy.step = 'any';
+  inBuy.placeholder = '0';
+  inBuy.value = row.buy;
+  tdBuf.appendChild(inBuy);
+  tr.appendChild(tdBuf);
+
+  /* --- 3. Цена продажи --- */
+  const tdSell = document.createElement('td');
+  const inSell = document.createElement('input');
+  inSell.type = 'number';
+  inSell.inputMode = 'decimal';
+  inSell.step = 'any';
+  inSell.placeholder = '0';
+  inSell.value = row.sell;
+  tdSell.appendChild(inSell);
+  tr.appendChild(tdSell);
+
+  /* --- 4. Итог --- */
+  const tdRes = document.createElement('td');
+  tdRes.className = 'res';
+  const resSpan = document.createElement('span');
+  tdRes.appendChild(resSpan);
+  function updRes(){
+    const v = num(row.sell) - num(row.buy);
+    resSpan.textContent = money(v);
+    resSpan.className = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+  }
+  tr.appendChild(tdRes);
+
+  inBuy.addEventListener('input', () => { row.buy = inBuy.value; updRes(); updateSummary(); scheduleSave(); });
+  inSell.addEventListener('input', () => { row.sell = inSell.value; updRes(); updateSummary(); scheduleSave(); });
+  updRes();
+
+  /* --- 5. Фото --- */
+  const tdPhoto = document.createElement('td');
+  const strip = document.createElement('div');
+  strip.className = 'strip';
+
+  const MAX_THUMBS = 2;
+  row.photos.slice(0, MAX_THUMBS).forEach(src => {
+    const im = document.createElement('img');
+    im.className = 'thumb';
+    im.src = src;
+    strip.appendChild(im);
+  });
+  if(row.photos.length > MAX_THUMBS){
+    const b = document.createElement('div');
+    b.className = 'badge';
+    b.textContent = '+' + (row.photos.length - MAX_THUMBS);
+    strip.appendChild(b);
+  }
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'btn-add-photo';
+  addBtn.textContent = '＋';
+  addBtn.title = 'Добавить фото';
+  strip.appendChild(addBtn);
+
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/*';
+  fileInput.multiple = true;
+  fileInput.hidden = true;
+
+  addBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+
+  strip.addEventListener('click', () => {
+    if(!row.photos.length) return;
+    row.expanded = !row.expanded;
+    render();
+    scheduleSave();
+  });
+
+  fileInput.addEventListener('change', async () => {
+    const files = Array.from(fileInput.files || []);
+    if(!files.length) return;
+    for(const f of files){
+      try{
+        const data = await fileToDataURL(f);
+        row.photos.push(data);
+      }catch(err){ console.warn(err); }
+    }
+    row.expanded = true;
+    render();
+    scheduleSave();
+  });
+
+  tdPhoto.appendChild(strip);
+  tdPhoto.appendChild(fileInput);
+  tr.appendChild(tdPhoto);
+
+  /* --- 6. Особые условия --- */
+  const tdSpec = document.createElement('td');
+  tdSpec.className = 'col-special';
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Особые условия…';
+  ta.value = row.special;
+  ta.rows = 2;
+  ta.addEventListener('input', () => {
+    row.special = ta.value;
+    scheduleSave();
+  });
+  tdSpec.appendChild(ta);
+  tr.appendChild(tdSpec);
+
+  /* --- Удаление строки --- */
+  const tdDel = document.createElement('td');
+  tdDel.className = 'del-cell';
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'btn-del';
+  delBtn.textContent = '✕';
+  delBtn.title = 'Удалить строку';
+  delBtn.addEventListener('click', () => {
+    if(!row.name && !row.buy && !row.sell && !row.photos.length && !row.special){
+      state.rows = state.rows.filter(r => r !== row);
+      render(); scheduleSave(); return;
+    }
+    if(confirm('Удалить строку «' + (row.name || 'без названия') + '»?')){
+      state.rows = state.rows.filter(r => r !== row);
+      render();
+      scheduleSave();
+    }
+  });
+  tdDel.appendChild(delBtn);
+  tr.appendChild(tdDel);
+
+  return tr;
+}
+
+function renderGallery(row){
+  const tr = document.createElement('tr');
+  tr.className = 'gallery-row';
+  const td = document.createElement('td');
+  td.colSpan = state.showSpecial ? 7 : 6;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'gallery';
+
+  row.photos.forEach((src, idx) => {
+    const box = document.createElement('div');
+    box.className = 'gallery-item';
+
+    const im = document.createElement('img');
+    im.src = src;
+    im.loading = 'lazy';
+    box.appendChild(im);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del-photo';
+    del.textContent = '✕';
+    del.addEventListener('click', e => {
+      e.stopPropagation();
+      if(confirm('Удалить это фото?')){
+        row.photos.splice(idx, 1);
+        render();
+        scheduleSave();
+      }
+    });
+    box.appendChild(del);
+
+    wrap.appendChild(box);
+  });
+
+  td.appendChild(wrap);
+  tr.appendChild(td);
+  return tr;
+}
+
+/* ================= ИТОГИ ================= */
+function updateSummary(){
+  let buy = 0, sell = 0, count = 0;
+  for(const r of state.rows){
+    const b = num(r.buy), s = num(r.sell);
+    buy += b; sell += s;
+    if((r.name && r.name.trim()) || b || s || (r.photos && r.photos.length)) count++;
+  }
+  const profit = sell - buy;
+
+  document.getElementById('sCount').textContent = count;
+  document.getElementById('sBuy').textContent = money(buy);
+  document.getElementById('sSell').textContent = money(sell);
+  const p = document.getElementById('sProfit');
+  p.textContent = money(profit);
+  p.className = 'val ' + (profit > 0 ? 'pos' : (profit < 0 ? 'neg' : ''));
+}
+
+/* ================= КНОПКИ ================= */
+document.getElementById('btnAddRow').addEventListener('click', () => {
+  state.rows.push(newRow());
+  render();
+  scheduleSave();
+  // прокрутка к новой строке
+  requestAnimationFrame(() => {
+    const rows = tbody.querySelectorAll('tr');
+    const last = rows[rows.length - 1];
+    if(last) last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+});
+
+btnSpecial.addEventListener('click', () => {
+  state.showSpecial = !state.showSpecial;
+  render();
+  scheduleSave();
+});
+
+/* ================= СТАРТ ================= */
+async function init(){
+  const saved = await loadState();
+  if(saved && Array.isArray(saved.rows) && saved.rows.length){
+    state.rows = saved.rows.map(r => ({
+      id: r.id || 0,
+      name: r.name || '',
+      buy: r.buy ?? '',
+      sell: r.sell ?? '',
+      photos: Array.isArray(r.photos) ? r.photos : [],
+      special: r.special || '',
+      expanded: !!r.expanded
+    }));
+    state.showSpecial = !!saved.showSpecial;
+    let maxId = 0;
+    state.rows.forEach(r => { if(r.id > maxId) maxId = r.id; });
+    state.nextId = Math.max(saved.nextId || 1, maxId + 1);
+  }else{
+    state.rows = [newRow(), newRow(), newRow()];
+  }
+  render();
+}
+
+window.addEventListener('beforeunload', () => { saveState(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden) saveState(); });
+
+init();
+})();
+</script>
+</body>
+</html>
